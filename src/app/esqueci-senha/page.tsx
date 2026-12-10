@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
@@ -13,6 +13,7 @@ import { PasswordChecks } from "@/components/auth/PasswordChecks";
 type Step = "email" | "reset";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const RESEND_COOLDOWN_SECONDS = 60;
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -21,6 +22,7 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [emailError, setEmailError] = useState<string | null>(null);
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
 
   const [digits, setDigits] = useState<string[]>(Array(6).fill(""));
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
@@ -36,6 +38,27 @@ export default function ForgotPasswordPage() {
   const [resetting, setResetting] = useState(false);
 
   const allChecksMet = isPasswordStrong(newPassword);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((value) => value - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  const handleResendCode = async () => {
+    setResetError(null);
+    setSendingEmail(true);
+    try {
+      await authService.forgotPassword(email.trim());
+      setDigits(Array(6).fill(""));
+      setResendIn(RESEND_COOLDOWN_SECONDS);
+    } catch (err) {
+      console.error("Erro ao reenviar código:", err);
+      setResetError(extractErrorMessage(err));
+    } finally {
+      setSendingEmail(false);
+    }
+  };
 
   const handleSendEmail = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +76,7 @@ export default function ForgotPasswordPage() {
     setSendingEmail(true);
     try {
       await authService.forgotPassword(email.trim());
+      setResendIn(RESEND_COOLDOWN_SECONDS);
       setStep("reset");
     } catch (err) {
       console.error("Erro ao solicitar recuperação:", err);
@@ -208,6 +232,21 @@ export default function ForgotPasswordPage() {
                   className="h-[41px] w-full rounded-md border border-border bg-surface text-center text-sm text-foreground"
                 />
               ))}
+            </div>
+
+            <div className="-mt-4 mb-6 text-right">
+              <button
+                type="button"
+                onClick={handleResendCode}
+                disabled={resendIn > 0 || sendingEmail}
+                className="text-[13px] font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline"
+              >
+                {resendIn > 0
+                  ? `Reenviar código em ${resendIn}s`
+                  : sendingEmail
+                    ? "Enviando..."
+                    : "Reenviar código"}
+              </button>
             </div>
 
             <div className="mb-2 flex flex-col gap-1.5">
