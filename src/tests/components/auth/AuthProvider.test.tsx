@@ -62,6 +62,7 @@ describe("AuthProvider", () => {
 
     vi.mocked(authService.login).mockResolvedValue({
       accessToken: "token",
+      refreshToken: "refresh",
       user: {
         id: "1",
         name: "Ana",

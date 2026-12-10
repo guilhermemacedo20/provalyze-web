@@ -70,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loading,
       async login(email, password) {
         const session = await authService.login(email, password);
-        saveSession(session.accessToken, session.user);
+        saveSession(session.accessToken, session.user, session.refreshToken);
         setUser(session.user);
         return session.user;
       },

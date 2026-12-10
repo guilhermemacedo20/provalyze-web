@@ -8,6 +8,7 @@ import { LegalFooter } from "@/components/ui/LegalFooter";
 import { extractErrorMessage } from "@/lib/extract-error-message";
 import { User, usersService } from "@/services/users.service";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { saveTokens } from "@/lib/auth-role-storage";
 import { isPasswordStrong } from "@/lib/password-validate";
 import { PasswordChecks } from "@/components/auth/PasswordChecks";
 import { EyeOff, Eye } from "lucide-react";
@@ -119,6 +120,8 @@ export default function ConfigPage() {
   const [confirmingDeleteAccount, setConfirmingDeleteAccount] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [showDeletePassword, setShowDeletePassword] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -167,11 +170,12 @@ export default function ConfigPage() {
 
     setSavingPassword(true);
     try {
-      await authService.changePassword({
+      const result = await authService.changePassword({
         email: profile.email,
         actualPassword: currentPassword,
         newPassword,
       });
+      saveTokens(result.accessToken, result.refreshToken);
       setPasswordModalOpen(false);
     } catch (error) {
       console.error("Erro ao alterar senha:", error);
@@ -183,16 +187,22 @@ export default function ConfigPage() {
 
   const openDeleteAccount = () => {
     setDeleteError(null);
+    setDeletePassword("");
+    setShowDeletePassword(false);
     setConfirmingDeleteAccount(true);
   };
 
   const confirmDeleteAccount = async () => {
     if (!profile) return;
+    if (!deletePassword) {
+      setDeleteError("Informe sua senha para confirmar a exclusão.");
+      return;
+    }
 
     setDeletingAccount(true);
     setDeleteError(null);
     try {
-      await usersService.deleteUser(profile.id);
+      await usersService.deleteUser(profile.id, deletePassword);
       setTimeout(() => {
         logout();
         router.replace("/login");
@@ -415,7 +425,38 @@ export default function ConfigPage() {
       <ConfirmDialog
         open={confirmingDeleteAccount}
         title="Excluir conta e dados"
-        message={<DeleteAccountMessage role={profile?.role} />}
+        message={
+          <>
+            <DeleteAccountMessage role={profile?.role} />
+            <div className="mt-4 flex flex-col gap-1.5">
+              <label
+                htmlFor="delete-password"
+                className="text-[13px] font-medium text-foreground"
+              >
+                Confirme sua senha
+              </label>
+              <div className="relative">
+                <input
+                  id="delete-password"
+                  type={showDeletePassword ? "text" : "password"}
+                  value={deletePassword}
+                  onChange={(e) => setDeletePassword(e.target.value)}
+                  className="w-full rounded-md border border-border bg-surface px-3.5 py-3 pr-10 text-sm text-foreground"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowDeletePassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-foreground"
+                  aria-label={
+                    showDeletePassword ? "Ocultar senha" : "Mostrar senha"
+                  }
+                >
+                  {showDeletePassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+            </div>
+          </>
+        }
         error={deleteError}
         confirmLabel="Excluir conta e dados"
         confirming={deletingAccount}
