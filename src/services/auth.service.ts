@@ -3,7 +3,14 @@ import { User } from "./users.service";
 
 export type LoginResponse = {
   accessToken: string;
+  refreshToken: string;
   user: User;
+};
+
+export type ChangePasswordResponse = {
+  message: string;
+  accessToken: string;
+  refreshToken: string;
 };
 
 export type AcceptTermsResponse = {
@@ -67,7 +74,7 @@ export const authService = {
     actualPassword: string;
     newPassword: string;
   }) {
-    return apiRequest<{ message: string }>("/auth/change-password", {
+    return apiRequest<ChangePasswordResponse>("/auth/change-password", {
       method: "POST",
       body: data,
     });

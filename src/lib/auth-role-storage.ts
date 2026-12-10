@@ -1,11 +1,24 @@
 import { User } from "@/services/users.service";
 
 const TOKEN_KEY = "accessToken";
+const REFRESH_TOKEN_KEY = "refreshToken";
 const USER_KEY = "user";
 
 export function getAccessToken() {
   if (typeof window === "undefined") return null;
   return window.localStorage.getItem(TOKEN_KEY);
+}
+
+export function getRefreshToken() {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function saveTokens(accessToken: string, refreshToken?: string) {
+  window.localStorage.setItem(TOKEN_KEY, accessToken);
+  if (refreshToken) {
+    window.localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+  }
 }
 
 export function getStoredUser(): User | null {
@@ -19,9 +32,13 @@ export function getStoredUser(): User | null {
   }
 }
 
-export function saveSession(accessToken: string, user: User) {
+export function saveSession(
+  accessToken: string,
+  user: User,
+  refreshToken?: string,
+) {
   clearOtherExamDrafts(user.id);
-  window.localStorage.setItem(TOKEN_KEY, accessToken);
+  saveTokens(accessToken, refreshToken);
   window.localStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
@@ -29,6 +46,7 @@ export function clearSession() {
   if (typeof window === "undefined") return;
   clearExamDrafts();
   window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(REFRESH_TOKEN_KEY);
   window.localStorage.removeItem(USER_KEY);
 }
 

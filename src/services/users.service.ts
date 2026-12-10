@@ -25,7 +25,10 @@ export const usersService = {
   updateUser(id: string, data: { name: string; email: string; role: Role }) {
     return apiRequest<User>(`/users/${id}`, { method: "PATCH", body: data });
   },
-  deleteUser(id: string) {
-    return apiRequest<void>(`/users/${id}`, { method: "DELETE" });
+  deleteUser(id: string, password?: string) {
+    return apiRequest<void>(`/users/${id}`, {
+      method: "DELETE",
+      body: password ? { password } : undefined,
+    });
   },
 };
